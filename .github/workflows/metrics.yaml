@@ -35,6 +35,8 @@ jobs:
           plugin_followup_sections: repositories
           repositories: 1000
           repositories_forks: yes
+          # The workflow token is not the profile owner. Its own affiliations cover only this repo.
+          repositories_affiliations: ""
           config_display: ${{ matrix.display }}
           config_timezone: Asia/Shanghai
           filename: ${{ matrix.filename }}
