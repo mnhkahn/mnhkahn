@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/metrics.yaml
+      - .github/metrics/**
 
 concurrency:
   group: profile-metrics
@@ -25,23 +26,44 @@ jobs:
           - display: large
             filename: github-metrics-wide.svg
     steps:
-      - uses: lowlighter/metrics@latest
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare the Classic renderer for public repository statistics
+        run: docker build -t metrics:3.34.0 .github/metrics
+      - uses: lowlighter/metrics@65836723097537a54cd8eb90f61839426b4266b6 # v3.34 action
         with:
           token: ${{ github.token }}
+          use_prebuilt_image: no
           user: mnhkahn
           template: classic
           base: header, activity, community, repositories, metadata
           plugin_followup: yes
           plugin_followup_sections: repositories
           repositories: 1000
+          repositories_batch: 20
           repositories_forks: yes
           # The workflow token is not the profile owner. Its own affiliations cover only this repo.
           repositories_affiliations: ""
           config_display: ${{ matrix.display }}
+          extras_css: |
+            .large .items-wrapper { column-count: 2; column-gap: 12px; }
+            .large .items-wrapper > * { break-inside: avoid-column; }
+            .large .items-wrapper > section.largeable { display: flex; }
+            .large .items-wrapper > section.largeable + section.largeable { break-before: column; }
+            .large .items-wrapper > section:has(.followup-title) { break-after: avoid-column; }
+          config_padding: 0, 10
           config_timezone: Asia/Shanghai
           filename: ${{ matrix.filename }}
           output_action: none
           retries: 1
+      - name: Check the graphic against the public GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: /metrics_renders/${{ matrix.filename }}
+        run: |
+          gh api --paginate 'users/mnhkahn/repos?type=owner&per_page=100' --slurp > "$RUNNER_TEMP/repos.json"
+          python3 .github/metrics/check.py "$IMAGE" "$RUNNER_TEMP/repos.json"
       - uses: actions/upload-artifact@v4
         with:
           name: metrics-${{ matrix.display }}
