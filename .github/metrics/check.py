@@ -12,4 +12,5 @@ for key, label in [("stargazers_count", "Stargazer"), ("forks_count", "Forker")]
     total = sum(repo[key] for repo in repos)
     expected = f"{total} {label}{'' if total == 1 else 's'}"
     if expected not in fields:
-        sys.exit(f"Rendered statistics disagree with public repositories: expected {expected}")
+        actual = sorted(field for field in fields if label in field)
+        sys.exit(f"Expected {expected} from public repositories, image contains {actual}")
