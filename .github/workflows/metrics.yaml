@@ -33,8 +33,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api graphql --paginate --slurp -f owner=mnhkahn -F query=@.github/metrics/repositories.graphql \
-            --jq '[.[].data.user.repositories.nodes[]]' > .github/metrics/public-repositories.json
+          gh api graphql --paginate --slurp -f owner=mnhkahn -F query=@.github/metrics/repositories.graphql > "$RUNNER_TEMP/pages.json"
+          jq '[.[].data.user.repositories.nodes[]]' "$RUNNER_TEMP/pages.json" > .github/metrics/public-repositories.json
       - name: Prepare the Classic renderer for public repository statistics
         run: docker build -t metrics:3.34.0 .github/metrics
       - uses: lowlighter/metrics@65836723097537a54cd8eb90f61839426b4266b6 # v3.34 action
